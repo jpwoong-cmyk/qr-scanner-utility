@@ -1,6 +1,7 @@
 // SCANme-QR. Only QR decoding happens in the camera; links are audited locally before result display.
 import { auditQrText } from './security/url-audit.js';
 import { inspectSite } from './security/site-inspector.js';
+import { setInvestigation, clearInvestigation } from './security/ai-investigation.js';
 const QR_LIBRARY_URL = './utility/qr-scanner.min.js';
 const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
 const MAX_IMAGE_PIXELS = 40_000_000;
@@ -517,6 +518,22 @@ function presentResult(text, audit) {
   if (audit.severity === 'review' && audit.href) ui.open.href = audit.href;
   else ui.open.removeAttribute('href');
   ui.riskOpen.removeAttribute('href');
+  setInvestigation(audit, (report) => {
+    if (state.audit !== audit) return;
+    state.audit = { ...audit, severity: 'blocked', href: null, message: report.decision === 'blocked_pattern' ? 'Encoded control characters detected.' : 'Known threat reported by Google Web Risk.' };
+    ui.open.hidden = true;
+    ui.open.removeAttribute('href');
+    ui.reviewLink.hidden = true;
+    ui.riskOpen.removeAttribute('href');
+    if (ui.riskDialog.open) ui.riskDialog.close();
+    ui.copy.hidden = false;
+    ui.securityPill.hidden = false;
+    ui.securityPill.className = 'security-pill blocked';
+    ui.securityPill.textContent = report.decision === 'blocked_pattern' ? 'Opening blocked' : 'Known threat reported';
+    ui.linkCaution.hidden = false;
+    ui.linkCaution.textContent = state.audit.message;
+    $('#result-title').textContent = 'Opening blocked';
+  });
   // Mount the destination before releasing the scan overlay.
   ui.resultView.hidden = false;
   ui.scannerView.hidden = true;
@@ -723,6 +740,7 @@ ui.chooseImage.addEventListener('click', () => askConsent('documents'));
 ui.imageInput.addEventListener('change', () => scanImage(ui.imageInput.files?.[0]));
 ui.copy.addEventListener('click', copyText);
 ui.again.addEventListener('click', () => {
+  clearInvestigation();
   state.flow++;
   state.imageRequest++; // Invalidate unfinished image scans too.
   state.processing = false;
@@ -751,6 +769,7 @@ document.addEventListener('visibilitychange', () => {
   }
 });
 window.addEventListener('pagehide', () => {
+  clearInvestigation();
   state.flow++; state.processing = false; clearTransition();
   if (state.running || state.starting) stopScanner();
   if (state.scanner) state.scanner.destroy();

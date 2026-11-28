@@ -140,6 +140,22 @@
           <div class="inspector-findings" id="inspector-findings" aria-label="Inspection findings"></div>
           <p class="inspector-disclaimer" id="inspector-disclaimer"></p>
         </section>
+        <section class="ai-investigation" id="ai-investigation" aria-labelledby="ai-heading" hidden>
+          <div class="ai-heading-row"><h2 id="ai-heading">Dissect with AI</h2><span class="ai-mode" id="ai-mode">Optional</span></div>
+          <p id="ai-intro">Investigate risk signals and get an AI explanation only when it adds value.</p>
+          <p class="ai-consent-note" id="ai-privacy">Online investigation sends the URL (without its fragment) to our Vercel and Cloudflare services. If enabled, Google Web Risk receives the URL. The AI receives fixed risk signals only, not your QR image, raw URL or domain. Turnstile verifies the request. Do not submit private links.</p>
+          <button class="btn btn-secondary" id="ai-start" type="button">Start online investigation</button>
+          <div id="ai-challenge"></div>
+          <p id="ai-status" role="status" aria-live="polite"></p>
+          <button class="btn btn-secondary" id="ai-cancel" type="button" hidden>Cancel investigation</button>
+          <div id="ai-report" hidden>
+            <h3 id="ai-verdict"></h3>
+            <p id="ai-meta" class="ai-consent-note"></p>
+            <dl id="ai-evidence"></dl>
+            <h3 id="ai-explanation-heading">Assessment</h3><p id="ai-explanation"></p>
+            <p class="ai-consent-note">A recognised address or no threat-list match is not proof of safety. Actual redirects, site content, certificates and domain age are not inspected. AI may make mistakes.</p>
+          </div>
+        </section>
         <div class="result-actions">
           <a class="btn btn-primary" id="open-link" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer" hidden><svg class="icon" aria-hidden="true"><use href="#i-external"/></svg>Open</a>
           <button class="btn btn-primary" id="review-link" type="button" hidden>Review link</button>
