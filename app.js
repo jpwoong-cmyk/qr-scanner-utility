@@ -1,4 +1,4 @@
-// SCANme-QR. Only QR decoding happens in the camera; links are audited locally before result display.
+// MouseLens. Only QR decoding happens in the camera; links are audited locally before result display.
 import { auditQrText } from './security/url-audit.js';
 import { inspectSite } from './security/site-inspector.js';
 import { setInvestigation, clearInvestigation } from './security/ai-investigation.js';
@@ -54,12 +54,12 @@ function toast(message) {
 function status(message, kind = 'idle') {
   ui.cameraStatus.dataset.state = kind;
   ui.cameraStatusText.textContent = message;
-  ui.cameraStatus.hidden = (kind === 'idle' && message === 'Camera off');
+  ui.cameraStatus.hidden = false;
 }
 function refreshCameraButtons() {
   ui.start.hidden = state.running || state.processing;
   ui.start.disabled = state.starting;
-  ui.start.querySelector('span').textContent = state.starting ? 'Opening…' : 'Tap to Scan';
+  ui.start.querySelector('span').textContent = state.starting ? 'Opening…' : 'Start camera';
   ui.liveControls.hidden = !state.running || state.processing;
   document.body.classList.toggle('is-scanning', state.running);
   if (!state.running) {
@@ -98,7 +98,7 @@ function cameraError(error) {
   if (error?.message === 'DECODER_UNAVAILABLE') return 'Scanner could not load. Check your internet connection.';
   switch (error?.name) {
     case 'NotAllowedError': case 'PermissionDeniedError': case 'SecurityError': return 'Camera permission denied. Allow access in browser settings.';
-    case 'NotFoundError': case 'DevicesNotFoundError': return 'No camera found. Try Upload from documents.';
+    case 'NotFoundError': case 'DevicesNotFoundError': return 'No camera found. Try Choose image.';
     case 'NotReadableError': case 'TrackStartError': return 'Camera is in use by another app.';
     default: return 'Unable to start the camera. Try again.';
   }
@@ -239,7 +239,7 @@ function waitForCameraPicture(request) {
 async function startScanner() {
   if (state.running || state.starting || state.processing || !ui.resultView.hidden) return;
   if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
-    status('Camera requires HTTPS or localhost. Upload from documents instead.', 'error');
+    status('Camera requires HTTPS or localhost. Choose image instead.', 'error');
     return;
   }
   const request = ++state.request;
@@ -477,6 +477,7 @@ function showInspection(audit) {
   const report = inspectSite(audit);
   ui.inspector.hidden = !report;
   if (!report) return;
+  document.getElementById('inspection-details').open = ['blocked', 'caution'].includes(report.status);
   ui.inspector.dataset.verdict = report.status;
   ui.inspectorStatus.textContent = report.status === 'blocked' ? 'Blocked'
     : report.status === 'caution' ? 'Caution' : 'Checked locally';
@@ -511,7 +512,7 @@ function presentResult(text, audit) {
   ui.linkCaution.hidden = !['caution','blocked'].includes(audit.severity);
   ui.linkCaution.textContent = audit.message || '';
   $('#result-title').textContent = audit.severity === 'blocked' || audit.severity === 'caution'
-    ? 'Eh, careful.' : audit.kind === 'text' ? 'Ok done.' : 'Ok done. Open?';
+    ? 'Check before opening' : audit.kind === 'text' ? 'Scanned text' : 'Review the link';
   ui.open.hidden = audit.severity !== 'review';
   ui.reviewLink.hidden = audit.severity !== 'caution';
   ui.copy.hidden = audit.kind === 'link' && audit.severity === 'review';
@@ -646,14 +647,14 @@ function askConsent(action) {
   state.consentAction = action;
   if (action === 'camera') {
     ui.consentTitle.textContent = 'Use camera?';
-    ui.consentMessage.textContent = 'Paiseh ah, need your permission first.';
+    ui.consentMessage.textContent = 'MouseLens reads QR codes on this device. You can stop the camera at any time.';
     ui.consentCancel.textContent = 'Not now';
-    ui.consentConfirm.textContent = 'Ok can';
+    ui.consentConfirm.textContent = 'Continue';
   } else {
-    ui.consentTitle.textContent = 'Want upload ah?';
-    ui.consentMessage.textContent = 'Ok loh, choose image from documents.';
-    ui.consentCancel.textContent = "Don't want";
-    ui.consentConfirm.textContent = 'Ok Choose';
+    ui.consentTitle.textContent = 'Scan an image?';
+    ui.consentMessage.textContent = 'Choose a PNG, JPEG or WebP image. It stays on your device.';
+    ui.consentCancel.textContent = "Cancel";
+    ui.consentConfirm.textContent = 'Choose file';
   }
   ui.consent.showModal();
   ui.consentCancel.focus();
@@ -757,7 +758,7 @@ ui.again.addEventListener('click', () => {
   ui.scannerView.classList.remove('returning');
   void ui.scannerView.offsetWidth;
   ui.scannerView.classList.add('returning');
-  refreshCameraButtons(); // Restore Tap to Scan if the user declines permission.
+  refreshCameraButtons(); // Restore Start camera if the user declines permission.
   // Scan again starts a NEW scan, not the idle/upload screen.
   // Retain the per-session permission confirmation requested for security.
   askConsent('camera');
@@ -765,7 +766,7 @@ ui.again.addEventListener('click', () => {
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
     state.flow++; state.processing = false; clearTransition();
-    if (state.running || state.starting) stopScanner('Camera paused. Tap to Scan to resume.');
+    if (state.running || state.starting) stopScanner('Camera paused. Start camera to resume.');
   }
 });
 window.addEventListener('pagehide', () => {

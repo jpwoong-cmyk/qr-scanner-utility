@@ -1,18 +1,18 @@
 /**
- * SCANme-QR: Generate QR Code add-on.
+ * MouseLens: Create QR add-on.
  * Requires only one extra module tag in index.html.
  * Uses the existing scanner's result styles and success tick.
  * QR generation is browser-side; input is never sent to a QR-generation API.
  */
 const QR_LIBRARY_URL =
-  'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js';
+  './utility/qrcode.js';
 
 const scannerView = document.querySelector('#scanner-view');
 const uploadButton = document.querySelector('#choose-image');
 const appMain = document.querySelector('.app-shell main');
 
 if (!scannerView || !uploadButton || !appMain) {
-  console.error('QR generator: SCANme-QR scanner markup not found.');
+  console.error('QR generator: MouseLens scanner markup not found.');
 } else {
   initializeGenerator();
 }
@@ -37,8 +37,8 @@ function initializeGenerator() {
       <rect x="3" y="14" width="7" height="7" rx="1"/>
       <path d="M16 14v3h-3m5 0h3v4m-7 0h3"/>
     </svg>
-    Generate QR Code`;
-  uploadButton.insertAdjacentElement('afterend', trigger);
+    Create QR`;
+  document.querySelector('.header-actions').prepend(trigger);
 
   // Dialog has the input and QR assembling stage.
   const dialog = document.createElement('dialog');
@@ -48,7 +48,7 @@ function initializeGenerator() {
   dialog.innerHTML = `
     <div class="qrgen-inner">
       <div class="qrgen-heading">
-        <h2 id="qrgen-title">Generate QR Code</h2>
+        <h2 id="qrgen-title">Create QR</h2>
         <button id="qrgen-close" class="qrgen-close" type="button"
                 aria-label="Close QR generator">&#215;</button>
       </div>
@@ -63,7 +63,7 @@ function initializeGenerator() {
                    aria-describedby="qrgen-instruction qrgen-error"
                    maxlength="2048" required>
             <button id="qrgen-submit" class="qrgen-arrow" type="submit"
-                    title="Generate QR" aria-label="Generate QR Code">
+                    title="Generate QR" aria-label="Create QR">
               <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22"
                    fill="none" stroke="currentColor" stroke-width="2"
                    stroke-linecap="round" stroke-linejoin="round">
@@ -109,7 +109,7 @@ function initializeGenerator() {
     <p class="qrgen-result-link" id="qrgen-result-link"></p>
     <div class="result-actions qrgen-actions">
       <a id="qrgen-save" class="btn btn-primary"
-         download="SCANme-QR.png" href="#" aria-label="Save QR as PNG">
+         download="MouseLens.png" href="#" aria-label="Save QR as PNG">
         Save as PNG
       </a>
       <button id="qrgen-copy" class="btn btn-secondary" type="button"><span aria-hidden="true">▣</span> Copy image</button>
@@ -408,8 +408,8 @@ function initializeGenerator() {
 
   shareQR.addEventListener('click', async () => {
     if (!pngBlob || !navigator.share) return;
-    const file = new File([pngBlob], 'SCANme-QR.png', { type: 'image/png' });
-    const payload = { files: [file], title: 'SCANme-QR' };
+    const file = new File([pngBlob], 'MouseLens.png', { type: 'image/png' });
+    const payload = { files: [file], title: 'MouseLens' };
     if (navigator.canShare && !navigator.canShare(payload)) {
       shareStatus.textContent = 'Sharing QR images is not supported here. Try Copy or Save as PNG.';
       return;
